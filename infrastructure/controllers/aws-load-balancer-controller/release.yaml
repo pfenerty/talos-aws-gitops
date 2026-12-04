@@ -1,0 +1,82 @@
+# ALBs for Ingresses and NLBs for Services. Its service mutator webhook gives
+# new LoadBalancer Services the service.k8s.aws/nlb class, so they go to this
+# controller rather than the cloud controller manager's legacy provisioner.
+#
+# Configuration arrives in two objects, both written by Terraform when
+# extras.load_balancer_controller is on. flux-system/
+# aws-load-balancer-controller-config carries clusterName, region and vpcId as
+# chart values: no IMDS (hop limit 1), so the controller can't discover them.
+# kube-system/aws-load-balancer-controller-aws-config is a shared AWS config
+# file naming the role, mounted the way the cloud controller manager's is,
+# because this chart has no envFrom either.
+#
+# serviceAccount.name is fixed: the role's trust policy names this service
+# account, and left to the chart it would follow the release name, which Flux
+# prefixes with kube-system-.
+#
+# Webhook certificates come from cert-manager rather than the chart's
+# helm-generated CA, which would be regenerated, and the webhooks' caBundle
+# with it, on every reconcile.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: aws-load-balancer-controller
+  namespace: flux-system
+spec:
+  interval: 1h
+  dependsOn:
+    # Target registration needs each node's providerID, which the cloud
+    # controller manager sets.
+    - name: aws-cloud-controller-manager
+    - name: cert-manager
+    - name: prometheus-operator-crds
+  chart:
+    spec:
+      chart: aws-load-balancer-controller
+      version: 3.7.1
+      sourceRef:
+        kind: HelmRepository
+        name: eks-charts
+  targetNamespace: kube-system
+  valuesFrom:
+    - kind: Secret
+      name: aws-load-balancer-controller-config
+      valuesKey: cluster-name
+      targetPath: clusterName
+    - kind: Secret
+      name: aws-load-balancer-controller-config
+      valuesKey: region
+      targetPath: region
+    - kind: Secret
+      name: aws-load-balancer-controller-config
+      valuesKey: vpc-id
+      targetPath: vpcId
+  values:
+    serviceAccount:
+      name: aws-load-balancer-controller
+    enableCertManager: true
+    env:
+      AWS_CONFIG_FILE: /etc/aws/config
+    extraVolumes:
+      - name: aws-config
+        configMap:
+          name: aws-load-balancer-controller-aws-config
+      # audience is not optional: STS refuses a token minted for anything else.
+      - name: aws-token
+        projected:
+          sources:
+            - serviceAccountToken:
+                path: token
+                audience: sts.amazonaws.com
+                expirationSeconds: 3600
+    extraVolumeMounts:
+      - name: aws-config
+        mountPath: /etc/aws
+        readOnly: true
+      # Terraform writes /var/run/secrets/aws/token into the shared config
+      # file. Nothing checks that the two agree.
+      - name: aws-token
+        mountPath: /var/run/secrets/aws
+        readOnly: true
+    serviceMonitor:
+      enabled: true
