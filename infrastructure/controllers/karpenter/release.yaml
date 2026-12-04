@@ -7,6 +7,10 @@
 # environment (envFrom resolves in the pod's). Neither holds a credential.
 #
 # clusterEndpoint is required: Karpenter only discovers it on EKS.
+#
+# serviceAccount.name is fixed: the role's trust policy names
+# kube-system:karpenter, and left to the chart the name follows the release
+# name, which Flux prefixes with kube-system-.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -35,6 +39,8 @@ spec:
       valuesKey: interruption-queue
       targetPath: settings.interruptionQueue
   values:
+    serviceAccount:
+      name: karpenter
     # One, not the chart's two: it pairs replicas with a required hostname
     # anti-affinity and refuses Karpenter-launched nodes, so a second replica
     # is unschedulable on a one-node baseline and the release never goes
