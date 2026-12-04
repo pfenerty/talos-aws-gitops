@@ -20,7 +20,7 @@ and `modules/bootstrap` are the source of truth for their keys and shapes:
 
 | Object | Kind | Read by |
 |--------|------|---------|
-| `cilium-config` | Secret | Cilium `HelmRelease` (`valuesFrom`), which adopts the bootstrap install |
+| `cilium-config` | Secret | Cilium `HelmRelease` (`valuesFrom`), which takes over the bootstrap install |
 | `karpenter-config` | Secret (`flux-system`) | Karpenter `HelmRelease` (`valuesFrom`) |
 | `karpenter-vars` | Secret (`flux-system`) | `EC2NodeClass`, `NodePool`, via `postBuild.substituteFrom` on `infra-configs` |
 | `karpenter-aws-config` | ConfigMap (`kube-system`) | Karpenter controller `envFrom` |
@@ -35,8 +35,10 @@ A change to any of these names or shapes lands in talos-aws-terraform first,
 then here.
 
 Terraform also installs two Helm releases during bootstrap and then stops
-reconciling them. The Cilium `HelmRelease` here adopts `kube-system-cilium` by
-matching its `releaseName`, `targetNamespace` and `storageNamespace`.
+reconciling them. Its Cilium release is `cilium-bootstrap`. The Cilium
+`HelmRelease` here installs `kube-system-cilium` and takes ownership of the
+running objects instead of upgrading Terraform's release, which the helm
+provider couldn't plan or destroy afterwards.
 `kube-system-kubelet-csr-approver` stays Terraform's for now: its values carry
 the cluster's region and VPC CIDR, which Terraform doesn't publish yet.
 
