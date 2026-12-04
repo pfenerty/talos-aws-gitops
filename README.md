@@ -26,7 +26,9 @@ and `modules/bootstrap` are the source of truth for their keys and shapes:
 | `karpenter-aws-config` | ConfigMap (`kube-system`) | Karpenter controller `envFrom` |
 | `cloud-controller-manager-aws-config` | ConfigMap | AWS cloud controller manager |
 | `ebs-csi-driver-aws-config` | ConfigMap | EBS CSI driver |
-| `aws-loadbalancer-config` | Secret (`flux-system`) | Nothing yet: the AWS load balancer controller (gitops-9wb) |
+| `aws-load-balancer-controller-config` | Secret (`flux-system`) | AWS Load Balancer Controller `HelmRelease` (`valuesFrom`) |
+| `aws-load-balancer-controller-aws-config` | ConfigMap (`kube-system`) | AWS Load Balancer Controller, mounted as its shared AWS config file |
+| `aws-loadbalancer-config` | Secret (`flux-system`) | Nothing. It carries only the API server load balancer's DNS name |
 | `cluster-versions` | ConfigMap (`flux-system`) | tuppr `TalosUpgrade` / `KubernetesUpgrade`, via `postBuild.substituteFrom` on `infra-configs` |
 
 A change to any of these names or shapes lands in talos-aws-terraform first,
@@ -44,6 +46,7 @@ the cluster's region and VPC CIDR, which Terraform doesn't publish yet.
 |---------|-----------|------------|
 | `post_install.flux` | everything | No Flux |
 | `extras.ebs` | `aws-ebs-csi-driver` | Remove it from the cluster's controllers overlay |
+| `extras.load_balancer_controller` | `aws-load-balancer-controller` | Remove it from the cluster's controllers overlay |
 | `extras.karpenter` | `karpenter`, `karpenter-nodes` | Remove both, and `karpenter-vars` from `infra-configs`' `substituteFrom` |
 | `kubernetes_talos_api_access.enabled` | `tuppr`, `talos-upgrades` | Remove both. The tuppr chart creates a `talos.dev` ServiceAccount, a kind that only exists with this on |
 | `hardening.kubelet_serving_certificates` | `metrics-server`, which verifies kubelet certificates | Add `--kubelet-insecure-tls` to its args in the cluster's overlay |

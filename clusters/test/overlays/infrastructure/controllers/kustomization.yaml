@@ -10,6 +10,8 @@ resources:
   - ../../../../../infrastructure/controllers/cert-manager
   - ../../../../../infrastructure/controllers/metrics-server
   - ../../../../../infrastructure/controllers/aws-ebs-csi-driver
+  # Needs extras.load_balancer_controller in Terraform.
+  - ../../../../../infrastructure/controllers/aws-load-balancer-controller
   # Needs extras.karpenter in Terraform. Remove together with karpenter-nodes
   # in configs, and karpenter-vars from infra-configs' substituteFrom.
   - ../../../../../infrastructure/controllers/karpenter
