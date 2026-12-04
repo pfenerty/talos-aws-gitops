@@ -1,16 +1,23 @@
 # Cilium's day-2 configuration. Terraform installs a minimal Cilium so nodes
-# can reach Ready, then stops reconciling it; this release adopts that same
-# Helm release and upgrades it in place to add WireGuard in strict mode,
+# can reach Ready, as the Helm release cilium-bootstrap, then stops
+# reconciling it. This release installs kube-system-cilium over the running
+# objects and takes ownership of them, adding WireGuard in strict mode,
 # Hubble and metrics.
 #
-# Adoption depends on three names matching Terraform's helm_release:
-# releaseName, targetNamespace and storageNamespace. storageNamespace is the
-# easy one to miss: Flux defaults it to this object's namespace, where it
-# would find no release and attempt a fresh install over the running one.
+# A takeover, not an upgrade of Terraform's release: once Flux upgrades a
+# release Terraform installed, the helm provider can no longer plan or
+# destroy it (talos-aws-terraform modules/bootstrap, "Cilium ownership").
+# The takeover relies on two install defaults, so set neither:
+#   - install.disableTakeOwnership: false - claims objects annotated as
+#     cilium-bootstrap's.
+#   - install.serverSideApply: true - forces through field-manager conflicts
+#     with terraform-provider-helm. Fields only the bootstrap set survive it,
+#     which is why Terraform's cilium_bootstrap_version tracks the chart
+#     version here.
 #
 # The block before `encryption` repeats the bootstrap values, which are what
-# Cilium needs to run on Talos at all; an upgrade that omitted them would
-# remove them. Capabilities are the chart defaults minus SYS_MODULE (Talos
+# Cilium needs to run on Talos at all; this release owns them from the
+# takeover on, and a later upgrade that omitted them would remove them. Capabilities are the chart defaults minus SYS_MODULE (Talos
 # can't load modules) and SYSLOG; re-check both lists on every bump.
 # cgroup: Talos mounts it, Cilium must not. k8sServiceHost: KubePrism, because
 # with kube-proxy replaced nothing serves a ClusterIP until Cilium runs.
