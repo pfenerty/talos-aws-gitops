@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy clusters/template to clusters/<name>, where <name> is the cluster's
-# project_name in talos-aws-terraform. Commit and push the result before that
+# project_name in cloudlab-iac. Commit and push the result before that
 # cluster's first `terraform apply`.
 #
 # The copy rewrites clusters/template/ to clusters/<name>/ in the Flux

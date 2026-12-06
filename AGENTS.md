@@ -1,7 +1,7 @@
 # Agent instructions: talos-aws-gitops
 
 The Flux repository for clusters built by
-[talos-aws-terraform](https://github.com/pfenerty/talos-aws-terraform). README.md
+[cloudlab-iac](https://github.com/pfenerty/cloudlab-iac) (`modules/talos-cluster`). README.md
 states the contract: Flux syncs `clusters/<project_name>`, Terraform's bootstrap
 writes only `flux-system/` there, and the manifests here read the Secrets and
 ConfigMaps Terraform publishes.
@@ -11,7 +11,7 @@ ConfigMaps Terraform publishes.
 This repo is part of `~/code/infra`. See `~/code/infra/CLAUDE.md` for the
 other repos and how changes propagate between them.
 
-- **talos-aws-terraform** is upstream. Its README ("Flux bootstrap repository")
+- **cloudlab-iac** is upstream. Its README ("Flux bootstrap repository")
   and `modules/bootstrap` define the published objects. Don't rename or
   reshape a consumed key here alone: change Terraform first.
 - Everything a cluster runs must be committed under `clusters/<project_name>/`
