@@ -1,13 +1,13 @@
 # talos-aws-gitops
 
 The Flux repository for Kubernetes clusters built by
-[talos-aws-terraform](https://github.com/pfenerty/talos-aws-terraform).
+[cloudlab-iac](https://github.com/pfenerty/cloudlab-iac) (`modules/talos-cluster`).
 
 Terraform builds the cluster, installs a bootstrap Cilium, waits for the
 cluster to go healthy and installs Flux pointed at this repository. Everything
 the cluster runs after that is reconciled from here.
 
-## Contract with talos-aws-terraform
+## Contract with cloudlab-iac
 
 Flux syncs `clusters/<project_name>`. Terraform's bootstrap writes only the
 `flux-system/` directory inside it. Everything else for a cluster is committed
@@ -15,7 +15,7 @@ here *before* `terraform apply`, so the cluster comes up with its add-ons on the
 first reconcile.
 
 Terraform publishes these objects, and the manifests here read them by name.
-The [talos-aws-terraform README](https://github.com/pfenerty/talos-aws-terraform#flux-bootstrap-repository)
+The [talos-cluster module README](https://github.com/pfenerty/cloudlab-iac/tree/main/modules/talos-cluster#flux-bootstrap-repository)
 and `modules/bootstrap` are the source of truth for their keys and shapes:
 
 | Object | Kind | Read by |
@@ -31,7 +31,7 @@ and `modules/bootstrap` are the source of truth for their keys and shapes:
 | `aws-loadbalancer-config` | Secret (`flux-system`) | Nothing. It carries only the API server load balancer's DNS name |
 | `cluster-versions` | ConfigMap (`flux-system`) | tuppr `TalosUpgrade` / `KubernetesUpgrade`, via `postBuild.substituteFrom` on `infra-configs` |
 
-A change to any of these names or shapes lands in talos-aws-terraform first,
+A change to any of these names or shapes lands in cloudlab-iac first,
 then here.
 
 Terraform also installs two Helm releases during bootstrap and then stops

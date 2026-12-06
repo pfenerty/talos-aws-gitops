@@ -6,7 +6,7 @@
 #
 # A takeover, not an upgrade of Terraform's release: once Flux upgrades a
 # release Terraform installed, the helm provider can no longer plan or
-# destroy it (talos-aws-terraform modules/bootstrap, "Cilium ownership").
+# destroy it (cloudlab-iac modules/bootstrap, "Cilium ownership").
 # The takeover relies on two install defaults, so set neither:
 #   - install.disableTakeOwnership: false - claims objects annotated as
 #     cilium-bootstrap's.
