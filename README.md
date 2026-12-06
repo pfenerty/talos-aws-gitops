@@ -30,6 +30,7 @@ and `modules/bootstrap` are the source of truth for their keys and shapes:
 | `aws-load-balancer-controller-aws-config` | ConfigMap (`kube-system`) | AWS Load Balancer Controller, mounted as its shared AWS config file |
 | `aws-loadbalancer-config` | Secret (`flux-system`) | Nothing. It carries only the API server load balancer's DNS name |
 | `cluster-versions` | ConfigMap (`flux-system`) | tuppr `TalosUpgrade` / `KubernetesUpgrade`, via `postBuild.substituteFrom` on `infra-configs` |
+| `teleport-agent-config` | Secret (`flux-system`) | Teleport agent `HelmRelease` (`valuesFrom`) |
 
 A change to any of these names or shapes lands in talos-aws-terraform first,
 then here.
@@ -52,6 +53,7 @@ the cluster's region and VPC CIDR, which Terraform doesn't publish yet.
 | `extras.karpenter` | `karpenter`, `karpenter-nodes` | Remove both, and `karpenter-vars` from `infra-configs`' `substituteFrom` |
 | `kubernetes_talos_api_access.enabled` | `tuppr`, `talos-upgrades` | Remove both. The tuppr chart creates a `talos.dev` ServiceAccount, a kind that only exists with this on |
 | `hardening.kubelet_serving_certificates` | `metrics-server`, which verifies kubelet certificates | Add `--kubelet-insecure-tls` to its args in the cluster's overlay |
+| `teleport.enabled`, plus the join token from `teleport_provision_token` created on a Teleport cluster at 18.1.5 or later | `teleport-agent` | Remove it from the cluster's controllers overlay |
 
 ## Layout
 

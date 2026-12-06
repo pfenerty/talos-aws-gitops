@@ -1,0 +1,7 @@
+# Stand-ins for what teleport-agent-config supplies through valuesFrom; the
+# chart refuses to render without proxyAddr and kubeClusterName.
+proxyAddr: teleport.example.com:443
+teleportClusterName: teleport.example.com
+kubeClusterName: example
+joinParams:
+  tokenName: example-kube-agent

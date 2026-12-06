@@ -1,0 +1,78 @@
+# The Teleport Kubernetes agent: access to this cluster's API through a
+# self-hosted Teleport cluster, with each user's own short-lived certificate
+# and an audit log, instead of the shared admin kubeconfig. It dials out to
+# the Teleport proxy and opens no inbound port.
+#
+# It joins with the Kubernetes OIDC join method (Teleport 18.1.5 or later).
+# Setting teleportClusterName makes the chart mount a projected service
+# account token with the Teleport cluster's name as its audience. The auth
+# service checks that token against the OIDC discovery documents Terraform
+# publishes for IRSA, so the agent holds no join secret.
+#
+# flux-system/teleport-agent-config, written by Terraform when teleport is
+# enabled there, carries the proxy address, both cluster names and the token
+# name. Terraform also outputs the join token itself, which has to be created
+# on the Teleport cluster (`tctl create`) before the agent can join. Until
+# then the agent retries and this release stays unready.
+#
+# serviceAccount.name is fixed: the join token's allow rule names this
+# service account, and left to the chart it would follow the release name,
+# which Flux prefixes with teleport-agent-.
+#
+# The agent's ClusterRole can impersonate any user or group, which is how it
+# proxies requests. What a person can do here is set by the kubernetes_groups
+# and kubernetes_users of their Teleport role, mapped to RBAC in this
+# cluster.
+#
+# The chart major version must not be newer than the auth service's. Agents
+# may run one major version behind it.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: teleport-agent
+  namespace: flux-system
+spec:
+  interval: 1h
+  dependsOn:
+    - name: aws-cloud-controller-manager
+    - name: prometheus-operator-crds
+  chart:
+    spec:
+      chart: teleport-kube-agent
+      version: 18.11.15
+      sourceRef:
+        kind: HelmRepository
+        name: teleport
+  targetNamespace: teleport-agent
+  valuesFrom:
+    - kind: Secret
+      name: teleport-agent-config
+      valuesKey: proxy-addr
+      targetPath: proxyAddr
+    - kind: Secret
+      name: teleport-agent-config
+      valuesKey: teleport-cluster-name
+      targetPath: teleportClusterName
+    - kind: Secret
+      name: teleport-agent-config
+      valuesKey: kube-cluster-name
+      targetPath: kubeClusterName
+    - kind: Secret
+      name: teleport-agent-config
+      valuesKey: token-name
+      targetPath: joinParams.tokenName
+  values:
+    roles: kube
+    joinParams:
+      method: kubernetes
+    serviceAccount:
+      name: teleport-kube-agent
+    # Two replicas, each keeping its own identity in a Secret, so a node
+    # drain doesn't cut off access.
+    highAvailability:
+      replicaCount: 2
+      podDisruptionBudget:
+        enabled: true
+        minAvailable: 1
+    podMonitor:
+      enabled: true

@@ -1,0 +1,10 @@
+# The name is part of the join token's allow rule
+# (teleport-agent:teleport-kube-agent), which Terraform writes.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: teleport-agent
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

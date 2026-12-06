@@ -18,3 +18,7 @@ resources:
   # Needs kubernetes_talos_api_access in Terraform. Remove together with
   # talos-upgrades in configs.
   - ../../../../../infrastructure/controllers/tuppr
+  # Needs teleport in Terraform, a Teleport cluster at 18.1.5 or later, and
+  # the join token from `terraform output teleport_provision_token` created
+  # on it.
+  - ../../../../../infrastructure/controllers/teleport-agent
